@@ -470,7 +470,10 @@
   (set! *forest-tree* (reverse result)))
 
 (define (forest-parent-path path)
-  (trim-end-matches path (string-append (path-separator) (file-name path))))
+  (define suffix (string-append (path-separator) (file-name path)))
+  (if (ends-with? path suffix)
+      (substring path 0 (- (string-length path) (string-length suffix)))
+      path))
 
 (define (forest-half-floor n)
   (let loop ([n n] [h 0])
@@ -486,7 +489,7 @@
     (define (open-up! p)
       (define parent (forest-parent-path p))
       (set! *forest-directories* (hash-insert *forest-directories* parent #f))
-      (unless (equal? parent ws)
+      (unless (or (equal? parent p) (<= (string-length parent) (string-length ws)))
         (open-up! parent)))
     (open-up! path)))
 
@@ -1012,7 +1015,7 @@
   (when entry
     (define path (car entry))
     (define name (file-name path))
-    (define dir (trim-end-matches path (string-append (path-separator) name)))
+    (define dir (forest-parent-path path))
     (enqueue-thread-local-callback
      (lambda ()
        (forest-show-modal!
@@ -1890,7 +1893,7 @@
   (when entry
     (define path (car entry))
     (define name (file-name path))
-    (define dir (trim-end-matches path (string-append (path-separator) name)))
+    (define dir (forest-parent-path path))
     (enqueue-thread-local-callback
      (lambda ()
        (forest-show-modal!
